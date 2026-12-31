@@ -1,0 +1,35 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Unpack archive if uploaded as zip
+        run: |
+          for f in $(ls PyEngine*.zip 2>/dev/null | sort -V); do unzip -o "$f"; done
+          if [ -d PyEngineMobile ]; then cp -r PyEngineMobile/. .; fi
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zip unzip autoconf libtool pkg-config zlib1g-dev \
+            libncurses5-dev libtinfo5 cmake libffi-dev libssl-dev automake
+          pip install buildozer "cython<3.1" setuptools
+      - name: Tests
+        run: |
+          sudo apt-get install -y libsdl2-2.0-0
+          pip install pillow
+          SDL_VIDEODRIVER=dummy python -m unittest discover -s tests -v
+      - name: Build
+        run: yes | buildozer android debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PyEngine-apk
+          path: bin/*.apk
