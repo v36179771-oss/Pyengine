@@ -27,8 +27,17 @@ jobs:
           sudo apt-get install -y libsdl2-2.0-0
           pip install pillow
           SDL_VIDEODRIVER=dummy python -m unittest discover -s tests -v
+      - name: Patch buildozer.spec
+        run: |
+          if [ ! -f buildozer.spec ]; then echo "buildozer.spec not found!" && exit 1; fi
+          sed -i '/^android\.build_tools_version/d' buildozer.spec
+          sed -i '/^android\.skip_update/d' buildozer.spec
+          sed -i '/^android\.accept_sdk_license/d' buildozer.spec
+          echo "android.build_tools_version = 35.0.0" >> buildozer.spec
+          echo "android.skip_update = True" >> buildozer.spec
+          echo "android.accept_sdk_license = True" >> buildozer.spec
       - name: Build
-        run: yes | buildozer android debug
+        run: buildozer -v android debug
       - uses: actions/upload-artifact@v4
         with:
           name: PyEngine-apk
